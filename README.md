@@ -10,15 +10,22 @@ delegates instead of hand-coding. Humans merge.
 | `delegates` | builtin | builder delegates — the agent directs, they author |
 | `artifact` | builtin | generative UI — prototypes rendered as React artifacts |
 | `agent_browser` | builtin | in-page probe — the auditing-a-site / `theme_probe_script` flows run here |
-| `execute_code` | builtin | sandboxed code runs — token extraction and audit scripts (no shell) |
+| `execute_code` | builtin | runs model-written Python for token extraction and audit scripts (**not a true sandbox**) |
 | `design-system` | [design-system-plugin](https://github.com/protoLabsAI/design-system-plugin) | live tokens / component inventory / rules reads, `ds_check` lint, drift watch |
 | `github` | [github-plugin](https://github.com/protoLabsAI/github-plugin) | issues/PRs on the DS repo (write = PR-opening; merges stay human) |
 
-The config defaults enforce the archetype's invariant — **direct and QA, never
-hand-ship**: no shell (`run_command` disabled), PRs as the only codebase write
-path, `edit_soul` history on.
+The config defaults aim at **direct and QA, never hand-ship**: the shell tool
+(`run_command`) is disabled and `edit_soul` history is on. Pull requests are the
+intended way code changes, but that is **not enforced**:
+
+- `execute_code` runs Python in a subprocess. It can reach your disk and network as
+  the server's user. Turn it off with `plugins.disabled: [execute_code]`.
+- The file-write tools stay on for any project you have made writable.
 
 ## Install
+
+You need protoAgent **0.213.0 or newer**. Older versions cannot load the design-system
+plugin or use all of it.
 
 ```
 python -m server plugin install https://github.com/protoLabsAI/design-system-archetype
