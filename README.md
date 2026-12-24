@@ -10,15 +10,22 @@ delegates instead of hand-coding. Humans merge.
 | `delegates` | builtin | builder delegates — the agent directs, they author |
 | `artifact` | builtin | generative UI — prototypes rendered as React artifacts |
 | `agent_browser` | builtin | in-page probe — the auditing-a-site / `theme_probe_script` flows run here |
-| `execute_code` | builtin | sandboxed code runs — token extraction and audit scripts (no shell) |
+| `execute_code` | builtin | runs model-written Python for token extraction and audit scripts (**not a true sandbox**) |
 | `design-system` | [design-system-plugin](https://github.com/protoLabsAI/design-system-plugin) | live tokens / component inventory / rules reads, `ds_check` lint, drift watch |
 | `github` | [github-plugin](https://github.com/protoLabsAI/github-plugin) | issues/PRs on the DS repo (write = PR-opening; merges stay human) |
 
-The config defaults enforce the archetype's invariant — **direct and QA, never
-hand-ship**: no shell (`run_command` disabled), PRs as the only codebase write
-path, `edit_soul` history on.
+The config defaults aim at **direct and QA, never hand-ship**: the shell tool
+(`run_command`) is disabled and `edit_soul` history is on. Pull requests are the
+intended way code changes, but that is **not enforced**:
+
+- `execute_code` runs Python in a subprocess. It can reach your disk and network as
+  the server's user. Turn it off with `plugins.disabled: [execute_code]`.
+- The file-write tools stay on for any project you have made writable.
 
 ## Install
+
+You need protoAgent **0.213.0 or newer**. Older versions cannot load the design-system
+plugin or use all of it.
 
 ```
 python -m server plugin install https://github.com/protoLabsAI/design-system-archetype
@@ -94,31 +101,12 @@ persona changes there, not in this bundle.
 Pins move through release tags only (ADR 0049) — `scripts/check_bundle_updates.py`
 proposes bumps, `.github/workflows/verify-bundle.yml` gates them.
 
-## Pin-bump PR lifecycle (explicit-approval model, [#2645][issue-2645])
+## Pin-bump PR lifecycle
 
-The scheduled `bump` job pushes to a single, stable branch — `bump-pins` — and keeps **at
-most one** open pin-bump PR at a time. A later scheduled run that finds more bumps
-force-pushes that same branch, updating the PR in place instead of piling up duplicates.
-Treat `bump-pins` as bot-owned: it's rewritten wholesale every run, so hand edits to it
-don't survive the next bump.
+The `bump` job (weekly, and when started by hand) reuses **one** `bump-pins` branch and PR,
+rewritten each run, so don't hand-edit it. GitHub doesn't start checks for a PR opened with
+the repository `GITHUB_TOKEN`, so the job starts `verify` on that branch itself and the result
+shows on the PR. If it can't, it labels and comments on the PR and fails.
 
-GitHub does **not** auto-start a `pull_request` workflow run for a PR opened with the
-repository `GITHUB_TOKEN` — it's held `action_required` until someone with write access
-clicks **Approve and run workflows** on the Actions tab (recursion-prevention; see
-[GitHub's docs][gh-token-docs]). This repo has no GitHub App installation or PAT
-provisioned to avoid that, so it deliberately runs the **explicit-approval model** instead:
-
-- **Approving is a documented, one-click operator responsibility, not a bug.** Watch the
-  repo's Actions tab (or PR notifications) for the pin-bump PR and approve its run so
-  `verify` actually runs before merge.
-- **The `bump` job makes a stall visible instead of silent.** After pushing, it polls
-  (bounded wait) for the `verify` run it should have queued. If that run comes back
-  `action_required` — or never shows up at all, which is worse — the job **fails**,
-  comments on the PR, and adds a `needs-approval` label. An unapproved pin-bump PR then
-  shows up as a red weekly schedule, not a PR quietly rotting for weeks.
-- **ADR 0049's invariant still holds either way:** `verify` still has to pass before merge
-  — this only makes sure someone notices it needs to be *started*.
-
-[issue-2645]: https://github.com/protoLabsAI/protoAgent/issues/2645
-[gh-token-docs]: https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs
-
+Merge only once `verify` is green, and check that this README still fits the new versions:
+the job only changes the pins.
