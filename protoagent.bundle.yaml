@@ -89,7 +89,7 @@ config:                                              # recommended defaults (you
     self_edit_enabled: true
   github:
     write: true            # PR-opening on the DS repo; merges stay human. Bind `repos:` per-host.
-  # execute_code sandbox defaults: cap a probe/audit run's output so a noisy script
+  # execute_code limits: cap a probe/audit run's output so a noisy script
   # can't flood context, and bound each run so an agent_browser theme probe fails fast
   # instead of hanging.
   execute_code:
