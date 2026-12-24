@@ -72,7 +72,7 @@ plugins:
   - { id: artifact,  builtin: true }                                                    # generative UI — how prototypes are conveyed
   - { id: agent_browser, builtin: true }                                                # in-page probe — the auditing-a-site / theme_probe_script flows run here
   - { id: execute_code,  builtin: true }                                                # model-written Python (not a true sandbox) for token extraction + audit scripts
-  - { id: design-system, url: https://github.com/protoLabsAI/design-system-plugin, ref: v0.16.0 }
+  - { id: design-system, url: https://github.com/protoLabsAI/design-system-plugin, ref: v0.17.0 }
   - { id: github,        url: https://github.com/protoLabsAI/github-plugin,        ref: v0.13.0 }
 
 enabled: [delegates, artifact, agent_browser, execute_code, design-system, github]   # suggested turn-on list (you apply it)
